@@ -1,6 +1,6 @@
-const CACHE_NAME = 'weekwise-static-v7';
+const CACHE_NAME = 'weekwise-static-v8';
 const SHELL_FILES = [
-  './', './index.html', './sw.js', './manifest.webmanifest',
+  './', './index.html', './sw.js', './weekwise-mobile.js', './manifest.webmanifest',
   './icon.svg', './icon-192.png', './icon-512.png',
   './Revised_Schedule_HRM_Term_V_18.11.26.xlsx'
 ];
