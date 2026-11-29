@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weekwise-static-v8';
+const CACHE_NAME = 'weekwise-static-v9';
 const SHELL_FILES = [
   './', './index.html', './sw.js', './weekwise-mobile.js', './manifest.webmanifest',
   './icon.svg', './icon-192.png', './icon-512.png',
