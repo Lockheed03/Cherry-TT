@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#08090f" />
+  <meta name="description" content="Your personal week-by-week class timetable, loaded automatically from its bundled source data." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #08090f;
+  --bg-2: #10121d;
+  --panel: rgba(17, 17, 30, .94);
+  --panel-2: rgba(25, 24, 42, .9);
+  --panel-3: #201e32;
+  --ink: #f6f3fb;
+  --muted: #a7a4b7;
+  --muted-2: #79778c;
+  --line: rgba(193, 183, 216, .12);
+  --accent: #ff174e;
+  --accent-2: #ff3d63;
+  --blue: #2f5b96;
+  --shadow: 0 16px 55px rgba(0,0,0,.28);
+  --radius: 20px;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+* { box-sizing: border-box; }
+html { min-height: 100%; background: var(--bg); }
+body { margin: 0; min-width: 320px; min-height: 100vh; color: var(--ink); background: var(--bg); }
+button, input { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { color: inherit; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+[hidden] { display: none !important; }
+.app {
+  --surface: var(--panel);
+  min-height: 100vh;
+  padding: max(12px, env(safe-area-inset-top)) 0 max(18px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 7% 17%, rgba(178, 18, 56, .28), transparent 37%),
+    radial-gradient(ellipse at 95% 82%, rgba(0, 116, 146, .24), transparent 35%),
+    linear-gradient(140deg, #130912 0%, #090a12 48%, #07151d 100%);
+  transition: background .2s ease, color .2s ease;
+  position: relative;
+  isolation: isolate;
+}
+.app::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .2;
+  background-image: linear-gradient(135deg, transparent 48.9%, rgba(255,53,95,.32) 49.2%, transparent 49.8%), linear-gradient(40deg, transparent 48.9%, rgba(21,173,195,.22) 49.2%, transparent 49.8%);
+  background-size: 170px 170px, 230px 230px;
+  mask-image: linear-gradient(to bottom, black, transparent 82%);
+}
+.app[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f2f3f8; --bg-2: #e9ebf2; --panel: rgba(255,255,255,.94); --panel-2: #f8f8fc; --panel-3: #eff0f7;
+  --ink: #171725; --muted: #626278; --muted-2: #85859a; --line: rgba(44,42,67,.13); --accent: #df1747; --accent-2: #f02c59;
+  --shadow: 0 16px 45px rgba(35,31,65,.09);
+  background: radial-gradient(ellipse at 5% 15%, rgba(255,75,118,.12), transparent 38%), linear-gradient(140deg,#f6f4f8,#eef3f7);
+}
+.app[data-theme="light"]::before { opacity: .07; }
+.topbar { width: min(100% - 24px, 1180px); min-height: 68px; margin: 4px auto 0; padding: 10px 15px; display:flex; justify-content:space-between; align-items:center; gap:12px; border:1px solid var(--line); border-radius: 999px; background:rgba(12,12,22,.88); box-shadow:var(--shadow); backdrop-filter: blur(18px); }
+[data-theme="light"] .topbar { background:rgba(255,255,255,.9); }
+.brand { min-width:0; display:flex; align-items:center; gap:11px; }
+.brand-mark { display:grid; place-items:center; flex:0 0 38px; width:38px; height:38px; border-radius:12px; color:white; font-size:20px; font-weight:950; background:linear-gradient(140deg,#ff315e,#a91350 58%,#274d8a); box-shadow:0 6px 18px rgba(232,28,82,.3); }
+.brand-name { font-size:16px; line-height:1.1; font-weight:900; letter-spacing:-.4px; white-space:nowrap; }
+.brand-sub { margin-top:4px; color:var(--muted); font-size:9px; font-weight:750; letter-spacing:.7px; white-space:nowrap; }
+.top-actions { display:flex; align-items:center; gap:8px; }
+.icon-button { width:38px; height:38px; display:grid; place-items:center; border:1px solid var(--line); border-radius:50%; background:var(--panel-2); color:var(--ink); }
+.icon-button svg { width:18px; height:18px; }
+.icon-button:active,.week-arrow:active,.week-chip:active { transform:scale(.96); }
+.saved-indicator { display:inline-flex; align-items:center; gap:6px; max-width:125px; padding:7px 9px; border:1px solid rgba(56,190,142,.26); border-radius:999px; color:#70d8ad; background:rgba(35,160,116,.1); font-size:9px; font-weight:800; white-space:nowrap; }
+.saved-indicator::before { content:""; width:6px; height:6px; border-radius:50%; background:#50d39d; box-shadow:0 0 9px #50d39d; }
+[data-theme="light"] .saved-indicator { color:#177e5b; }
+.page { width:min(100% - 24px, 1180px); margin:0 auto; }
+.schedule-page { padding-top:21px; }
+.home-heading { display:flex; justify-content:center; align-items:center; text-align:center; margin:13px 0 18px; }
+.home-heading h1 { margin:0; font-size:clamp(22px,4vw,32px); line-height:1.12; font-weight:900; letter-spacing:-.8px; }
+.home-heading p { margin:6px 0 0; color:var(--muted); font-size:11px; }
+.period-card { min-height:55px; display:flex; align-items:center; justify-content:center; gap:11px; margin:0 0 17px; padding:12px; border:1px solid rgba(255,43,87,.38); border-radius:16px; background:linear-gradient(110deg,rgba(15,13,25,.96),rgba(35,12,30,.93)); box-shadow:0 8px 28px rgba(0,0,0,.16); font-size:14px; font-weight:850; letter-spacing:.1px; text-align:center; }
+[data-theme="light"] .period-card { background:rgba(255,255,255,.9); }
+.period-icon { color:var(--accent); font-size:20px; }
+.week-panel { padding:10px; border:1px solid rgba(255,55,98,.46); border-radius:22px; background:rgba(12,12,24,.84); box-shadow:var(--shadow), inset 0 0 0 1px rgba(255,255,255,.02); backdrop-filter:blur(14px); }
+[data-theme="light"] .week-panel { background:rgba(255,255,255,.92); }
+.legend { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 13px; padding:2px 3px 10px; color:var(--muted); font-size:9px; }
+.legend-item { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+.legend-dot { width:7px; height:7px; border-radius:50%; background:var(--legend); box-shadow:0 0 8px color-mix(in srgb,var(--legend),transparent 45%); }
+.legend-note { color:var(--muted-2); font-style:italic; }
+.table-scroll { width:100%; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:thin; scrollbar-color:rgba(255,62,102,.5) transparent; border-radius:13px; }
+.week-table { width:100%; min-width:0; border-collapse:separate; border-spacing:3px; table-layout:fixed; }
+.week-table th,.week-table td { overflow:hidden; text-align:center; border:1px solid rgba(177,164,201,.09); border-radius:9px; }
+.week-table thead th { height:49px; padding:4px 1px; color:#f7f5fc; background:linear-gradient(150deg,#1a1a2d,#121321); font-weight:800; }
+[data-theme="light"] .week-table thead th { color:#fff; background:linear-gradient(150deg,#284977,#1c355b); }
+.week-table .time-heading { width:61px; font-size:9px; letter-spacing:.5px; }
+.day-heading .day-short { display:block; font-size:clamp(7px,1.9vw,9px); font-weight:850; letter-spacing:.1px; }
+.day-heading .day-number { display:block; margin-top:3px; font-size:clamp(11px,2.7vw,15px); font-weight:900; }
+.day-heading.today { border-color:rgba(255,37,87,.8); box-shadow:inset 0 -2px 0 var(--accent); color:#ff547b; }
+.day-heading.missing { opacity:.56; }
+.week-table tbody .time-cell { width:61px; padding:5px 2px; background:linear-gradient(150deg,#222238,#151625); color:#eeeaf7; font-size:clamp(7px,1.7vw,9px); font-weight:850; line-height:1.15; }
+[data-theme="light"] .week-table tbody .time-cell { color:#f5f7ff; background:linear-gradient(150deg,#36577f,#233c61); }
+.time-start,.time-end { display:block; }
+.time-end { margin-top:3px; color:#b7b3c8; font-size:.88em; font-weight:650; }
+.week-table tbody td { height:53px; padding:3px 1px; background:rgba(35,33,52,.58); }
+[data-theme="light"] .week-table tbody td { background:#f4f4fa; border-color:rgba(48,47,72,.09); }
+.week-table tbody td.tone-empty { background:rgba(31,30,47,.38); }
+[data-theme="light"] .week-table tbody td.tone-empty { background:#fafaff; }
+.cell-label { display:flex; min-height:44px; align-items:center; justify-content:center; padding:2px 1px; overflow-wrap:anywhere; word-break:normal; font-size:clamp(7px,1.8vw,11px); line-height:1.18; font-weight:850; letter-spacing:-.12px; }
+.tone-blue { background:#263f69 !important; color:#dce9ff; }
+.tone-gold { background:#5b482d !important; color:#fff0c9; }
+.tone-green { background:#294c40 !important; color:#ddf8e8; }
+.tone-orange { background:#5a392f !important; color:#ffe5d8; }
+.tone-purple { background:#44365f !important; color:#f0e7ff; }
+.tone-cyan { background:#284d57 !important; color:#ddfaff; }
+.tone-rose { background:#5a3445 !important; color:#ffe7ef; }
+.tone-lunch { background:#986a43 !important; color:#fff; }
+.tone-holiday { background:#23533d !important; color:#e1ffe9; }
+.tone-event { background:#713b49 !important; color:#fff0f2; }
+[data-theme="light"] .tone-blue { background:#d5e5ff !important; color:#17375f; }
+[data-theme="light"] .tone-gold { background:#fff0c9 !important; color:#5a4114; }
+[data-theme="light"] .tone-green { background:#d9f2df !important; color:#205237; }
+[data-theme="light"] .tone-orange { background:#f9e1d2 !important; color:#66351e; }
+[data-theme="light"] .tone-purple { background:#e8e1ff !important; color:#40336d; }
+[data-theme="light"] .tone-cyan { background:#d9f2f4 !important; color:#194f59; }
+[data-theme="light"] .tone-rose { background:#f8e0e8 !important; color:#71334a; }
+[data-theme="light"] .tone-lunch { background:#aa794f !important; color:#fff; }
+[data-theme="light"] .tone-holiday { background:#d8f1dd !important; color:#205b36; }
+[data-theme="light"] .tone-event { background:#f8d9de !important; color:#742b3b; }
+.week-bottom { display:flex; align-items:center; gap:7px; margin:14px 0 0; padding:7px; border:1px solid var(--line); border-radius:18px; background:rgba(16,15,28,.88); box-shadow:var(--shadow); }
+[data-theme="light"] .week-bottom { background:rgba(255,255,255,.92); }
+.week-arrow { flex:0 0 34px; width:34px; height:38px; border:0; border-radius:11px; color:var(--muted); background:var(--panel-3); font-size:22px; }
+.week-chips { min-width:0; flex:1; display:flex; gap:7px; overflow-x:auto; padding:1px 0; scrollbar-width:none; scroll-snap-type:x mandatory; }
+.week-chips::-webkit-scrollbar { display:none; }
+.week-chip { flex:0 0 auto; min-width:104px; max-width:140px; padding:9px 12px; border:1px solid var(--line); border-radius:12px; background:var(--panel-2); color:var(--muted); font-size:10px; font-weight:800; line-height:1.25; text-align:center; scroll-snap-align:center; }
+.week-chip.active { border-color:#ff547a; color:white; background:linear-gradient(110deg,#f4144b,#d70e43); box-shadow:0 5px 16px rgba(242,20,75,.26); }
+.week-chip small { display:block; margin-top:3px; opacity:.78; font-size:9px; font-weight:650; }
+.home-actions { display:flex; justify-content:center; gap:10px; margin:13px 0 3px; }
+.text-action { display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:0 10px; border:1px solid transparent; border-radius:9px; color:var(--muted); background:transparent; font-size:10px; font-weight:750; }
+.text-action:active { background:var(--panel-2); }
+.empty-state { width:min(100% - 24px, 560px); margin:35px auto; padding:30px 22px; border:1px solid var(--line); border-radius:22px; background:var(--panel); text-align:center; box-shadow:var(--shadow); }
+.empty-icon { width:54px; height:54px; display:grid; place-items:center; margin:0 auto 15px; border:1px solid rgba(255,55,98,.3); border-radius:17px; background:rgba(255,38,89,.1); color:var(--accent); }
+.empty-icon svg { width:25px; height:25px; }
+.empty-state h2 { margin:0 0 9px; font-size:22px; }
+.empty-state p { max-width:390px; margin:0 auto 19px; color:var(--muted); font-size:13px; line-height:1.65; }
+.primary-button { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:46px; padding:0 19px; border:0; border-radius:12px; color:white; background:linear-gradient(110deg,#ff315e,#d80d47); box-shadow:0 7px 20px rgba(242,20,75,.23); font-size:13px; font-weight:850; }
+.primary-button:disabled { opacity:.65; cursor:wait; }
+.setup-page { padding-top:20px; }
+.back-row { margin:3px 0 18px; }
+.back-link { display:inline-flex; align-items:center; gap:7px; color:var(--muted); font-size:12px; font-weight:750; }
+.setup-heading { margin:0 auto 20px; text-align:center; }
+.setup-heading h1 { margin:0; font-size:clamp(25px,6vw,34px); font-weight:900; letter-spacing:-1px; }
+.setup-heading p { max-width:440px; margin:8px auto 0; color:var(--muted); font-size:12px; line-height:1.6; }
+.upload-card { width:min(100%,570px); margin:0 auto; padding:24px 18px 19px; border:1px solid rgba(255,55,98,.36); border-radius:22px; background:var(--panel); box-shadow:var(--shadow); text-align:center; }
+.upload-drop { padding:25px 13px; border:1px dashed rgba(255,67,110,.5); border-radius:16px; background:rgba(255,255,255,.025); }
+.upload-symbol { width:52px; height:52px; display:grid; place-items:center; margin:0 auto 13px; border-radius:16px; background:rgba(255,35,88,.11); color:var(--accent-2); }
+.upload-symbol svg { width:27px; height:27px; }
+.upload-drop h2 { margin:0 0 7px; font-size:18px; }
+.upload-drop p { max-width:340px; margin:0 auto 17px; color:var(--muted); font-size:11px; line-height:1.6; }
+.file-types { margin-top:14px; color:var(--muted-2); font-size:9px; font-weight:800; letter-spacing:1px; }
+.file-types span { display:inline-block; margin-left:5px; padding:4px 6px; border-radius:5px; background:var(--panel-3); color:var(--ink); letter-spacing:.3px; }
+.privacy { display:flex; align-items:flex-start; gap:8px; margin-top:17px; padding:12px; border-radius:11px; color:var(--muted); background:rgba(38,167,120,.08); font-size:10px; line-height:1.5; text-align:left; }
+.privacy svg { flex:0 0 15px; width:15px; height:15px; color:#4bc99a; }
+.saved-card { margin:0 auto 16px; padding:13px; border:1px solid rgba(64,192,144,.25); border-radius:13px; background:rgba(38,167,120,.08); color:var(--ink); text-align:left; }
+.saved-card strong { display:block; font-size:12px; }
+.saved-card span { display:block; margin-top:5px; color:var(--muted); font-size:10px; }
+.progress-row { display:none; align-items:center; justify-content:center; gap:8px; margin-top:14px; color:var(--muted); font-size:11px; }
+.progress-row.visible { display:flex; }
+.spinner { width:14px; height:14px; border:2px solid rgba(255,255,255,.2); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.error-box,.success-box { margin-top:15px; padding:11px 12px; border-radius:10px; font-size:11px; line-height:1.5; text-align:left; }
+.error-box { border:1px solid rgba(216,83,83,.3); color:#ffb9bd; background:rgba(190,38,55,.12); }
+.success-box { border:1px solid rgba(64,192,144,.25); color:#76dfb7; background:rgba(38,167,120,.1); }
+.footer { width:min(100% - 24px,1180px); margin:19px auto 0; color:var(--muted-2); font-size:9px; text-align:center; }
+.hidden-input { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+@media (min-width:720px) {
+  .app { padding-top:max(18px,env(safe-area-inset-top)); }
+  .topbar { min-height:76px; padding:12px 20px; }
+  .page { width:min(100% - 48px,1180px); }
+  .schedule-page { padding-top:30px; }
+  .week-panel { padding:15px; border-radius:24px; }
+  .week-table { border-spacing:5px; }
+  .week-table thead th { height:58px; }
+  .week-table .time-heading,.week-table tbody .time-cell { width:100px; }
+  .week-table tbody td { height:65px; }
+  .cell-label { min-height:56px; font-size:12px; }
+  .day-heading .day-short { font-size:10px; }
+  .day-heading .day-number { font-size:17px; }
+  .period-card { min-height:65px; font-size:16px; }
+  .week-bottom { padding:9px; }
+  .week-chip { min-width:125px; padding:11px 15px; font-size:11px; }
+  .upload-card { padding:30px; }
+}
+@media (max-width:380px) {
+  .topbar { width:calc(100% - 16px); padding:8px 10px; min-height:60px; }
+  .brand-mark { width:33px; height:33px; flex-basis:33px; font-size:17px; }
+  .brand-name { font-size:14px; }
+  .brand-sub { font-size:8px; letter-spacing:.3px; }
+  .top-actions { gap:5px; }
+  .saved-indicator { padding:6px 7px; font-size:8px; }
+  .icon-button { width:34px; height:34px; }
+  .page { width:calc(100% - 16px); }
+  .week-panel { padding:7px; }
+  .week-table { border-spacing:2px; }
+  .week-table .time-heading,.week-table tbody .time-cell { width:55px; }
+  .week-table thead th { height:45px; }
+  .week-table tbody td { height:49px; }
+  .cell-label { min-height:41px; font-size:7px; }
+  .week-table tbody .time-cell { font-size:7px; }
+  .week-bottom { gap:4px; padding:5px; }
+  .week-arrow { flex-basis:30px; width:30px; height:34px; }
+  .week-chip { min-width:98px; padding:8px 9px; }
+}
+@media print {
+  @page { size:landscape; margin:8mm; }
+  .app { min-height:0; padding:0; background:white !important; color:#111 !important; }
+  .topbar,.home-actions,.week-bottom,.footer { display:none !important; }
+  .page { width:100%; margin:0; padding:0; }
+  .period-card,.week-panel { box-shadow:none; background:white; color:#111; }
+  .table-scroll { overflow:visible; }
+  .week-table { width:100%; }
+  .week-table thead th,.week-table tbody .time-cell,.week-table td { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+}
+.app[data-theme="light"] {
+  background: radial-gradient(ellipse at 5% 15%, rgba(255,75,118,.12), transparent 38%), linear-gradient(140deg,#f6f4f8,#eef3f7);
+}
+.brand-name,.brand-sub { display:block; }
+
+/* Static timetable loading and phone-first week controls */
+.week-panel { touch-action: pan-y; }
+.week-bottom { position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 8; }
+.swipe-hint { margin:8px 0 0; color:var(--muted-2); font-size:9px; text-align:center; }
+.load-state { display:flex; align-items:center; justify-content:center; gap:9px; min-height:120px; color:var(--muted); font-size:12px; }
+.load-state .spinner { display:inline-block; flex:0 0 16px; width:16px; height:16px; border:2px solid rgba(255,255,255,.18); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; }
+.load-error { width:min(100%,560px); margin:24px auto; padding:18px; border:1px solid rgba(216,83,83,.34); border-radius:16px; color:var(--ink); background:var(--panel); box-shadow:var(--shadow); text-align:center; }
+.load-error strong { display:block; font-size:14px; }
+.load-error p { margin:8px 0 14px; color:var(--muted); font-size:11px; line-height:1.5; }
+.retry-button { min-height:38px; padding:0 15px; border:0; border-radius:10px; color:#fff; background:linear-gradient(110deg,#ff315e,#d80d47); font-size:11px; font-weight:800; }
+@media (max-width:380px) {
+  .swipe-hint { font-size:8px; }
+}
+
+  </style>
+  <title>Weekwise — Lecture Timetable</title>
+
+</head>
+<body data-page="home">
+  <div class="app" id="app">
+    <header class="topbar">
+      <a class="brand" href="./index.html" aria-label="Weekwise home">
+        <span class="brand-mark">W</span>
+        <span>
+          <span class="brand-name">Weekwise</span>
+          <span class="brand-sub" id="classroomLabel">TERM V · PERSONAL TIMETABLE</span>
+        </span>
+      </a>
+      <div class="top-actions">
+        <button class="icon-button" id="themeToggle" type="button" aria-label="Switch theme" title="Switch theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42M12 2v2"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="page schedule-page">
+      <section class="home-heading">
+        <div>
+          <h1>Lecture Timetable</h1>
+          <p id="weekSubline">Loading your weekly schedule…</p>
+        </div>
+      </section>
+
+      <div class="period-card">
+        <span class="period-icon" aria-hidden="true">▦</span>
+        <span id="periodLabel">Loading timetable…</span>
+      </div>
+
+      <div class="load-state" id="loadState" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Loading your timetable</span>
+      </div>
+      <div class="load-error" id="loadError" hidden role="alert">
+        <strong>Couldn't load the timetable.</strong>
+        <p id="loadErrorText">The timetable data is built into this page. Try refreshing the page.</p>
+        <button class="retry-button" id="retryLoad" type="button">Try again</button>
+      </div>
+
+      <section class="week-panel" id="weekPanel" aria-label="Weekly class timetable" hidden>
+        <div class="legend subject-legend" id="subjectLegend"></div>
+        <div class="table-scroll" role="region" aria-label="Weekly timetable, with days across and time slots down" tabindex="0">
+          <table class="week-table" id="timetableGrid"></table>
+        </div>
+        <p class="swipe-hint">Swipe left or right to change week</p>
+      </section>
+
+      <nav class="week-bottom" id="weekNavigation" aria-label="Choose timetable week" hidden>
+        <button class="week-arrow" id="weekPrevious" type="button" aria-label="Previous week">‹</button>
+        <div class="week-chips" id="weekChips"></div>
+        <button class="week-arrow" id="weekNext" type="button" aria-label="Next week">›</button>
+      </nav>
+    </main>
+    <footer class="footer">WEEKWISE · YOUR TIMETABLE, WEEK BY WEEK</footer>
+  </div>
+  <script>
+/* Generated from the original schedule. HRMSS and MA(B) are intentionally hidden from the website. */
+window.WEEKWISE_STATIC_DATA = {"title":"MY TERM V TIMETABLE","classroom":"T7","timeSlots":["8:00-9:00","9:10-10:10","10:20-11:20","11:30-12:30","12.30-1.30","1:30-2:30","2:40-3:40","3.50-4.50","5.00-6.00"],"weeks":[{"key":"Week 1 | 28 Sep–04 Oct 2026","label":"Week 1 | 28 Sep–04 Oct 2026","weekStart":"2026-09-28","days":[{"date":"2026-09-28","dayName":"Monday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"EB","11:30-12:30":"","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-09-29","dayName":"Tuesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"ERMIR","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"Photography","2:40-3:40":"PT&T","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-09-30","dayName":"Wednesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"EB","11:30-12:30":"","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-01","dayName":"Thursday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"ERMIR","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"PT&T","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-02","dayName":"Friday","cells":{"8:00-9:00":"Holiday- Gandhi Jayanti","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-03","dayName":"Saturday","cells":{"8:00-9:00":"","9:10-10:10":"B2B","10:20-11:20":"PT&T","11:30-12:30":"IHRM","12.30-1.30":"ERMIR","1:30-2:30":"LUNCH","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-04","dayName":"Sunday","cells":{"8:00-9:00":"HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""}]},{"key":"Week 2 | 05 Oct–11 Oct 2026","label":"Week 2 | 05 Oct–11 Oct 2026","weekStart":"2026-10-05","days":[{"date":"2026-10-05","dayName":"Monday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"EB","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"PT&T","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-06","dayName":"Tuesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"ERMIR","11:30-12:30":"IHRM","12.30-1.30":"PT&T","1:30-2:30":"LUNCH","2:40-3:40":"HRC","3.50-4.50":"HRC","5.00-6.00":""},"notes":""},{"date":"2026-10-07","dayName":"Wednesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"EB","11:30-12:30":"ERMIR","12.30-1.30":"LUNCH","1:30-2:30":"IHRM","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-08","dayName":"Thursday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"ERMIR","11:30-12:30":"EB","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"HRC","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-09","dayName":"Friday","cells":{"8:00-9:00":"","9:10-10:10":"HRC","10:20-11:20":"Management Conclave 10.20-12.00","11:30-12:30":"","12.30-1.30":"LUNCH","1:30-2:30":"Management Conclave 1.15-2.15","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-10","dayName":"Saturday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-11","dayName":"Sunday","cells":{"8:00-9:00":"Weekly Off","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""}]},{"key":"Week 3 | 12 Oct–18 Oct 2026","label":"Week 3 | 12 Oct–18 Oct 2026","weekStart":"2026-10-12","days":[{"date":"2026-10-12","dayName":"Monday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"EB","11:30-12:30":"","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-13","dayName":"Tuesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"ERMIR","11:30-12:30":"IHRM","12.30-1.30":"PT&T","1:30-2:30":"LUNCH","2:40-3:40":"HRC","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-14","dayName":"Wednesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"EB","11:30-12:30":"","12.30-1.30":"LUNCH","1:30-2:30":"HRC","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-15","dayName":"Thursday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"ERMIR","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"PT&T","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-16","dayName":"Friday","cells":{"8:00-9:00":"","9:10-10:10":"EB","10:20-11:20":"HRC","11:30-12:30":"HRC","12.30-1.30":"LUNCH","1:30-2:30":"ERMIR","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-17","dayName":"Saturday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"PT&T","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-18","dayName":"Sunday","cells":{"8:00-9:00":"HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""}]},{"key":"Week 4 | 19 Oct–25 Oct 2026","label":"Week 4 | 19 Oct–25 Oct 2026","weekStart":"2026-10-19","days":[{"date":"2026-10-19","dayName":"Monday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"EB","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"PT&T","2:40-3:40":"B2B","3.50-4.50":"HRC","5.00-6.00":"HRC"},"notes":""},{"date":"2026-10-20","dayName":"Tuesday","cells":{"8:00-9:00":"HOLIDAY (Dusshera)","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-21","dayName":"Wednesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"EB","11:30-12:30":"","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-22","dayName":"Thursday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"ERMIR","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-23","dayName":"Friday","cells":{"8:00-9:00":"","9:10-10:10":"EB","10:20-11:20":"","11:30-12:30":"PT&T","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-24","dayName":"Saturday","cells":{"8:00-9:00":"HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-25","dayName":"Sunday","cells":{"8:00-9:00":"HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""}]},{"key":"Week 5 | 26 Oct–01 Nov 2026","label":"Week 5 | 26 Oct–01 Nov 2026","weekStart":"2026-10-26","days":[{"date":"2026-10-26","dayName":"Monday","cells":{"8:00-9:00":"","9:10-10:10":"EB","10:20-11:20":"ERMIR","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"PT&T","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-27","dayName":"Tuesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"ERMIR","11:30-12:30":"IHRM","12.30-1.30":"PT&T","1:30-2:30":"LUNCH","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-28","dayName":"Wednesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"EB","11:30-12:30":"HRC","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-29","dayName":"Thursday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"ERMIR","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"PT&T","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-30","dayName":"Friday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"EB","11:30-12:30":"","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-10-31","dayName":"Saturday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"PT&T","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"HRC","2:40-3:40":"HRC","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-01","dayName":"Sunday","cells":{"8:00-9:00":"HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""}]},{"key":"Week 6 | 02 Nov–08 Nov 2026","label":"Week 6 | 02 Nov–08 Nov 2026","weekStart":"2026-11-02","days":[{"date":"2026-11-02","dayName":"Monday","cells":{"8:00-9:00":"MID Term Exam","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-03","dayName":"Tuesday","cells":{"8:00-9:00":"MID Term Exam","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-04","dayName":"Wednesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-05","dayName":"Thursday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"ERMIR","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"PT&T","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-06","dayName":"Friday","cells":{"8:00-9:00":"","9:10-10:10":"ERMIR","10:20-11:20":"EB","11:30-12:30":"B2B","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-07","dayName":"Saturday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-08","dayName":"Sunday","cells":{"8:00-9:00":"DIWALI HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""}]},{"key":"Week 7 | 09 Nov–15 Nov 2026","label":"Week 7 | 09 Nov–15 Nov 2026","weekStart":"2026-11-09","days":[{"date":"2026-11-09","dayName":"Monday","cells":{"8:00-9:00":"DIWALI HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-10","dayName":"Tuesday","cells":{"8:00-9:00":"DIWALI HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-11","dayName":"Wednesday","cells":{"8:00-9:00":"DIWALI HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-12","dayName":"Thursday","cells":{"8:00-9:00":"DIWALI HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-13","dayName":"Friday","cells":{"8:00-9:00":"DIWALI HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-14","dayName":"Saturday","cells":{"8:00-9:00":"DIWALI HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-15","dayName":"Sunday","cells":{"8:00-9:00":"DIWALI HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""}]},{"key":"Week 8 | 16 Nov–22 Nov 2026","label":"Week 8 | 16 Nov–22 Nov 2026","weekStart":"2026-11-16","days":[{"date":"2026-11-16","dayName":"Monday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"EB","11:30-12:30":"","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-17","dayName":"Tuesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"ERMIR","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-18","dayName":"Wednesday","cells":{"8:00-9:00":"","9:10-10:10":"EB","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-19","dayName":"Thursday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"ERMIR","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"PT&T-Bhajan Sir","2:40-3:40":"PT&T-Bhajan Sir","3.50-4.50":"HRC","5.00-6.00":""},"notes":""},{"date":"2026-11-20","dayName":"Friday","cells":{"8:00-9:00":"","9:10-10:10":"PT&T-Bhajan Sir","10:20-11:20":"EB","11:30-12:30":"LUNCH","12.30-1.30":"HRC","1:30-2:30":"HRC","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-21","dayName":"Saturday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"PT&T-Bhajan Sir","11:30-12:30":"IHRM","12.30-1.30":"ERMIR","1:30-2:30":"LUNCH","2:40-3:40":"HRC","3.50-4.50":"HRC","5.00-6.00":""},"notes":""},{"date":"2026-11-22","dayName":"Sunday","cells":{"8:00-9:00":"HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""}]},{"key":"Week 9 | 23 Nov–29 Nov 2026","label":"Week 9 | 23 Nov–29 Nov 2026","weekStart":"2026-11-23","days":[{"date":"2026-11-23","dayName":"Monday","cells":{"8:00-9:00":"","9:10-10:10":"EB","10:20-11:20":"","11:30-12:30":"ERMIR","12.30-1.30":"LUNCH","1:30-2:30":"HRC","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-24","dayName":"Tuesday","cells":{"8:00-9:00":"HOLIDAY (Guru Nanak Jayanti)","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-25","dayName":"Wednesday","cells":{"8:00-9:00":"","9:10-10:10":"EB","10:20-11:20":"","11:30-12:30":"ERMIR","12.30-1.30":"LUNCH","1:30-2:30":"HRC","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-26","dayName":"Thursday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"ERMIR","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"HRC","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-27","dayName":"Friday","cells":{"8:00-9:00":"","9:10-10:10":"EB","10:20-11:20":"HRC","11:30-12:30":"HRC","12.30-1.30":"LUNCH","1:30-2:30":"IHRM","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-28","dayName":"Saturday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"HOLIDAY","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-11-29","dayName":"Sunday","cells":{"8:00-9:00":"HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""}]},{"key":"Week 10 | 30 Nov–06 Dec 2026","label":"Week 10 | 30 Nov–06 Dec 2026","weekStart":"2026-11-30","days":[{"date":"2026-11-30","dayName":"Monday","cells":{"8:00-9:00":"Skill workshop","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-01","dayName":"Tuesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-02","dayName":"Wednesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-03","dayName":"Thursday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-04","dayName":"Friday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-05","dayName":"Saturday","cells":{"8:00-9:00":"ERMIR","9:10-10:10":"PT&T-Bhajan Sir","10:20-11:20":"PT&T-Bhajan Sir","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-06","dayName":"Sunday","cells":{"8:00-9:00":"HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""}]},{"key":"Week 11 | 07 Dec–13 Dec 2026","label":"Week 11 | 07 Dec–13 Dec 2026","weekStart":"2026-12-07","days":[{"date":"2026-12-07","dayName":"Monday","cells":{"8:00-9:00":"EB","9:10-10:10":"EB","10:20-11:20":"","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"B2B","3.50-4.50":"ERMIR","5.00-6.00":"ERMIR"},"notes":""},{"date":"2026-12-08","dayName":"Tuesday","cells":{"8:00-9:00":"EB","9:10-10:10":"EB","10:20-11:20":"ERMIR","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"HRC","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-09","dayName":"Wednesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"LUNCH","1:30-2:30":"PT&T-Bhajan Sir","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-10","dayName":"Thursday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"ERMIR","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"PT&T-Bhajan Sir","2:40-3:40":"PT&T-Bhajan Sir","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-11","dayName":"Friday","cells":{"8:00-9:00":"","9:10-10:10":"EB","10:20-11:20":"HRC","11:30-12:30":"HRC","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-12","dayName":"Saturday","cells":{"8:00-9:00":"HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-13","dayName":"Sunday","cells":{"8:00-9:00":"HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""}]},{"key":"Week 12 | 14 Dec–20 Dec 2026","label":"Week 12 | 14 Dec–20 Dec 2026","weekStart":"2026-12-14","days":[{"date":"2026-12-14","dayName":"Monday","cells":{"8:00-9:00":"","9:10-10:10":"EB","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-15","dayName":"Tuesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"ERMIR","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"HRC","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-16","dayName":"Wednesday","cells":{"8:00-9:00":"","9:10-10:10":"EB","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-17","dayName":"Thursday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"ERMIR","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"PT&T-Bhajan Sir","2:40-3:40":"PT&T-Bhajan Sir","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-18","dayName":"Friday","cells":{"8:00-9:00":"","9:10-10:10":"EB","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-19","dayName":"Saturday","cells":{"8:00-9:00":"ERMIR","9:10-10:10":"PT&T-Bhajan Sir","10:20-11:20":"PT&T-Bhajan Sir","11:30-12:30":"IHRM","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-20","dayName":"Sunday","cells":{"8:00-9:00":"HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""}]},{"key":"Week 13 | 21 Dec–27 Dec 2026","label":"Week 13 | 21 Dec–27 Dec 2026","weekStart":"2026-12-21","days":[{"date":"2026-12-21","dayName":"Monday","cells":{"8:00-9:00":"","9:10-10:10":"EB","10:20-11:20":"","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"B2B","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-22","dayName":"Tuesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"ERMIR","11:30-12:30":"IHRM","12.30-1.30":"LUNCH","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-23","dayName":"Wednesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-24","dayName":"Thursday","cells":{"8:00-9:00":"Term End Exam : Term V","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-25","dayName":"Friday","cells":{"8:00-9:00":"HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-26","dayName":"Saturday","cells":{"8:00-9:00":"HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-27","dayName":"Sunday","cells":{"8:00-9:00":"HOLIDAY","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""}]},{"key":"Week 14 | 28 Dec 2026–03 Jan 2027","label":"Week 14 | 28 Dec 2026–03 Jan 2027","weekStart":"2026-12-28","days":[{"date":"2026-12-28","dayName":"Monday","cells":{"8:00-9:00":"Term End Exam : Term V","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-29","dayName":"Tuesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-30","dayName":"Wednesday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},{"date":"2026-12-31","dayName":"Thursday","cells":{"8:00-9:00":"","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},null,null,null]},{"key":"Week 15 | 04 Jan–10 Jan 2027","label":"Week 15 | 04 Jan–10 Jan 2027","weekStart":"2027-01-04","days":[null,null,{"date":"2027-01-06","dayName":"Wednesday","cells":{"8:00-9:00":"Commencement of Term VI","9:10-10:10":"","10:20-11:20":"","11:30-12:30":"","12.30-1.30":"","1:30-2:30":"","2:40-3:40":"","3.50-4.50":"","5.00-6.00":""},"notes":""},null,null,null,null]}],"sourceFile":"Revised_Schedule_HRM_Term_V_18.11.26.xlsx","sourceDateCount":96,"suppressedEntries":50};
+
+  </script>
+  <script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const THEME_KEY = 'weekwise-mobile-theme';
+  const SELECTED_WEEK_KEY = 'weekwise-static-week';
+  const DAY_NAMES = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  const DAY_SHORT = ['MON','TUE','WED','THU','FRI','SAT','SUN'];
+  const state = { timetable: null, selectedWeek: 0 };
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (char) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
+  }
+  function text(value) { return value === null || value === undefined ? '' : String(value).trim(); }
+  function isoDate(year, month, day) { return `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`; }
+  function dateToIso(value) {
+    if (value instanceof Date && !Number.isNaN(value.getTime())) return isoDate(value.getFullYear(), value.getMonth()+1, value.getDate());
+    if (typeof value === 'number' && Number.isFinite(value) && window.XLSX?.SSF) {
+      const parsed = window.XLSX.SSF.parse_date_code(value);
+      if (!parsed) return null;
+      return isoDate(parsed.y, parsed.m, parsed.d);
+    }
+    const raw = text(value);
+    if (!raw) return null;
+    let match = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (match) return isoDate(Number(match[1]), Number(match[2]), Number(match[3]));
+    match = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+    if (match) return isoDate(Number(match[3]), Number(match[2]), Number(match[1]));
+    const parsed = new Date(raw);
+    return Number.isNaN(parsed.getTime()) ? null : isoDate(parsed.getFullYear(), parsed.getMonth()+1, parsed.getDate());
+  }
+  function utcDate(iso) { return new Date(`${iso}T00:00:00Z`); }
+  function toIso(date) { return isoDate(date.getUTCFullYear(), date.getUTCMonth()+1, date.getUTCDate()); }
+  function addDays(iso, count) { const date = utcDate(iso); date.setUTCDate(date.getUTCDate()+count); return toIso(date); }
+  function mondayOf(iso) { const date = utcDate(iso); date.setUTCDate(date.getUTCDate()-((date.getUTCDay()+6)%7)); return toIso(date); }
+  function formatDate(iso, options = { day:'2-digit', month:'short' }) {
+    return new Intl.DateTimeFormat('en-IN', { ...options, timeZone:'UTC' }).format(utcDate(iso));
+  }
+  function formatWeekRange(weekStart) {
+    const weekEnd = addDays(weekStart, 6);
+    return `${formatDate(weekStart,{month:'short',day:'numeric'})} – ${formatDate(weekEnd,{month:'short',day:'numeric',year:'numeric'})}`;
+  }
+  function todayIso() {
+    const now = new Date();
+    return isoDate(now.getFullYear(), now.getMonth()+1, now.getDate());
+  }
+  function chooseInitialWeek(weeks) {
+    const today = todayIso();
+    const current = weeks.findIndex((week) => today >= week.weekStart && today <= addDays(week.weekStart,6));
+    if (current >= 0) return current;
+    const upcoming = weeks.findIndex((week) => week.weekStart > today);
+    return upcoming >= 0 ? upcoming : Math.max(0, weeks.length-1);
+  }
+  function normaliseDayName(value, date) {
+    const found = DAY_NAMES.find((day) => day.toLowerCase() === text(value).toLowerCase());
+    return found || DAY_NAMES[(utcDate(date).getUTCDay()+6)%7];
+  }
+
+  function findHeaderRow(rows) {
+    return rows.findIndex((row) => {
+      const values = row.map((item) => text(item).toLowerCase());
+      return values.includes('week') && values.includes('date') && values.includes('day');
+    });
+  }
+  function parseWorkbook(workbook, fileName) {
+    let chosen = null;
+    for (const sheetName of workbook.SheetNames) {
+      const rows = window.XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header:1, raw:true, defval:'', blankrows:false });
+      const headerIndex = findHeaderRow(rows);
+      if (headerIndex >= 0) { chosen = { sheetName, rows, headerIndex }; break; }
+    }
+    if (!chosen) throw new Error('The workbook does not contain the expected Week, Date and Day headings.');
+
+    const { rows, headerIndex, sheetName } = chosen;
+    const header = rows[headerIndex].map(text);
+    const weekIndex = header.findIndex((value) => value.toLowerCase() === 'week');
+    const dateIndex = header.findIndex((value) => value.toLowerCase() === 'date');
+    const dayIndex = header.findIndex((value) => value.toLowerCase() === 'day');
+    const notesIndex = header.findIndex((value) => value.toLowerCase() === 'notes');
+    const timeColumns = header.map((label,index) => ({label,index}))
+      .filter(({label,index}) => index > dayIndex && index !== notesIndex && Boolean(label));
+    if (!timeColumns.length) throw new Error('No class-time columns were found in the workbook.');
+
+    const title = text(rows[0]?.[0]) || 'My timetable';
+    const subtitle = text(rows[1]?.[0]);
+    const classroom = subtitle.match(/classroom\s+([^|]+)/i)?.[1]?.trim() || '';
+    const groups = new Map();
+    let previousWeekLabel = '';
+
+    for (const row of rows.slice(headerIndex+1)) {
+      const label = text(row[weekIndex]) || previousWeekLabel;
+      if (label) previousWeekLabel = label;
+      const date = dateToIso(row[dateIndex]);
+      if (!date) continue;
+      const weekStart = mondayOf(date);
+      const key = label || weekStart;
+      if (!groups.has(key)) groups.set(key, {key,label:label || `Week of ${formatDate(weekStart)}`,weekStart,byDate:new Map()});
+      const cells = {};
+      for (const column of timeColumns) cells[column.label] = text(row[column.index]);
+      groups.get(key).byDate.set(date, {
+        date,
+        dayName:normaliseDayName(row[dayIndex],date),
+        cells,
+        notes:notesIndex >= 0 ? text(row[notesIndex]) : ''
+      });
+    }
+    if (!groups.size) throw new Error('No usable dates were found in the Date column.');
+
+    const weeks = Array.from(groups.values()).map((group) => ({
+      key:group.key,
+      label:group.label,
+      weekStart:group.weekStart,
+      days:Array.from({length:7},(_,index) => group.byDate.get(addDays(group.weekStart,index)) || null)
+    })).sort((a,b) => a.weekStart.localeCompare(b.weekStart));
+
+    return {
+      title,
+      classroom,
+      timeSlots:timeColumns.map((column) => column.label),
+      weeks,
+      fileName,
+      sheetName
+    };
+  }
+
+  function typeOf(value) {
+    const valueLower = text(value).toLowerCase();
+    if (!valueLower) return 'empty';
+    if (/holiday|weekly off/.test(valueLower)) return 'holiday';
+    if (valueLower.includes('lunch')) return 'lunch';
+    if (/(exam|conclave|workshop|guest session|commencement)/i.test(valueLower)) return 'event';
+    const known = {
+      eb:'blue', ermir:'gold', ihrm:'green', hrc:'orange',
+      'pt&t':'purple', 'pt&t-bhajan sir':'purple', b2b:'cyan', photography:'rose',
+      mlai:'purple', inb:'blue', valu:'gold', dvvs:'cyan'
+    };
+    if (known[valueLower]) return known[valueLower];
+    const tones = ['blue','gold','green','orange','purple','cyan','rose'];
+    let hash = 0;
+    for (const char of valueLower) hash = (hash + char.charCodeAt(0)) % 997;
+    return tones[hash % tones.length];
+  }
+  function allDaySpecial(day) {
+    if (!day) return '';
+    return Object.values(day.cells).find((value) => /holiday|weekly off/i.test(value)) || '';
+  }
+  function weekMatrix(week, slots) {
+    return slots.map((slot) => week.days.map((day) => day ? (allDaySpecial(day) || day.cells[slot] || '') : ''));
+  }
+  function timeParts(slot) {
+    const normal = text(slot).replace(/\./g,':').replace(/\s+/g,'');
+    const parts = normal.split(/\s*[-–]\s*/);
+    return parts.length === 2
+      ? `<span class="time-start">${escapeHtml(parts[0])}</span><span class="time-end">${escapeHtml(parts[1])}</span>`
+      : escapeHtml(normal);
+  }
+  function buildGridHtml(week, slots) {
+    const matrix = weekMatrix(week,slots);
+    const occupied = Array.from({length:slots.length},() => Array(7).fill(false));
+    let html = '<thead><tr><th class="time-heading" scope="col">TIME</th>';
+    for (let column=0;column<7;column++) {
+      const date = addDays(week.weekStart,column);
+      const isToday = date === todayIso();
+      const missing = !week.days[column];
+      html += `<th class="day-heading${isToday?' today':''}${missing?' missing':''}" scope="col"><span class="day-short">${DAY_SHORT[column]}</span><span class="day-number">${formatDate(date,{day:'2-digit'})}</span></th>`;
+    }
+    html += '</tr></thead><tbody>';
+
+    for (let row=0;row<slots.length;row++) {
+      html += '<tr>';
+      html += `<th class="time-cell" scope="row">${timeParts(slots[row])}</th>`;
+      for (let column=0;column<7;column++) {
+        if (occupied[row][column]) continue;
+        const value = matrix[row][column] || '';
+        if (!value) {
+          html += '<td class="schedule-cell tone-empty" aria-label="No class"></td>';
+          continue;
+        }
+        const tone = typeOf(value);
+        const canMergeAcross = ['lunch','holiday','event'].includes(tone);
+        let colSpan = 1;
+        if (canMergeAcross) {
+          while (column+colSpan<7 && !occupied[row][column+colSpan] && matrix[row][column+colSpan]===value) colSpan++;
+        }
+        let rowSpan = 1;
+        while (row+rowSpan<slots.length) {
+          let same = true;
+          for (let offset=0;offset<colSpan;offset++) {
+            if (occupied[row+rowSpan][column+offset] || matrix[row+rowSpan][column+offset]!==value) { same=false; break; }
+          }
+          if (!same) break;
+          rowSpan++;
+        }
+        for (let r=row;r<row+rowSpan;r++) for (let c=column;c<column+colSpan;c++) occupied[r][c]=true;
+        const spans = `${rowSpan>1?` rowspan="${rowSpan}"`:''}${colSpan>1?` colspan="${colSpan}"`:''}`;
+        const compactLabel = /^photography$/i.test(value) ? 'PHOTO' : (/^pt&t-bhajan sir$/i.test(value) ? 'PT&T' : value);
+        html += `<td class="schedule-cell tone-${tone}"${spans} aria-label="${escapeHtml(value)}"><span class="cell-label" title="${escapeHtml(value)}">${escapeHtml(compactLabel)}</span></td>`;
+      }
+      html += '</tr>';
+    }
+    return html + '</tbody>';
+  }
+  function getSubjects(week) {
+    const found = new Map();
+    for (const day of week.days) {
+      if (!day || allDaySpecial(day)) continue;
+      for (const value of Object.values(day.cells)) {
+        if (!value || ['empty','lunch','holiday','event'].includes(typeOf(value))) continue;
+        found.set(value,typeOf(value));
+      }
+    }
+    return Array.from(found.entries()).sort((a,b) => a[0].localeCompare(b[0]));
+  }
+  function saveSelectedWeek() {
+    try { localStorage.setItem(SELECTED_WEEK_KEY,state.timetable.weeks[state.selectedWeek]?.weekStart || ''); } catch (_) {}
+  }
+  function renderWeekChips() {
+    const holder = $('weekChips');
+    holder.innerHTML = state.timetable.weeks.map((week,index) => {
+      const active = index===state.selectedWeek;
+      const range = `${formatDate(week.weekStart,{day:'numeric',month:'short'})} – ${formatDate(addDays(week.weekStart,6),{day:'numeric',month:'short'})}`;
+      const number = week.label.match(/Week\s+\d+/i)?.[0] || `Week ${index+1}`;
+      return `<button type="button" class="week-chip${active?' active':''}" data-week-index="${index}" aria-current="${active?'date':'false'}"><span>${escapeHtml(number)}</span><small>${escapeHtml(range)}</small></button>`;
+    }).join('');
+    holder.querySelectorAll('[data-week-index]').forEach((button) => button.addEventListener('click',() => {
+      state.selectedWeek = Number(button.dataset.weekIndex);
+      renderWeek();
+    }));
+    const active = holder.querySelector('.week-chip.active');
+    if (active) {
+      const target = active.offsetLeft - (holder.clientWidth-active.clientWidth)/2;
+      holder.scrollTo({left:Math.max(0,target),behavior:'smooth'});
+    }
+  }
+  function renderWeek() {
+    if (!state.timetable) return;
+    const week = state.timetable.weeks[state.selectedWeek];
+    if (!week) return;
+    $('periodLabel').textContent = formatWeekRange(week.weekStart);
+    $('weekSubline').textContent = `${week.label.match(/Week\s+\d+/i)?.[0] || `Week ${state.selectedWeek+1}`} of ${state.timetable.weeks.length} · ${week.days.filter(Boolean).length} of 7 days listed`;
+    $('timetableGrid').innerHTML = buildGridHtml(week,state.timetable.timeSlots);
+
+    const subjects = getSubjects(week);
+    const colors = {blue:'#6e9fe0',gold:'#dab05e',green:'#69bb89',orange:'#da906c',purple:'#a88ae4',cyan:'#64c4d5',rose:'#dc89a6'};
+    $('subjectLegend').innerHTML = subjects.length
+      ? subjects.map(([name,tone]) => `<span class="legend-item"><span class="legend-dot" style="--legend:${colors[tone]||'#8c9ab1'}"></span>${escapeHtml(name)}</span>`).join('')
+      : '<span class="legend-note">No classes listed for this week</span>';
+
+    $('weekPrevious').disabled = state.selectedWeek===0;
+    $('weekNext').disabled = state.selectedWeek===state.timetable.weeks.length-1;
+    renderWeekChips();
+    saveSelectedWeek();
+  }
+  function setSelectedWeek(nextIndex) {
+    if (!state.timetable) return;
+    const bounded = Math.max(0,Math.min(state.timetable.weeks.length-1,nextIndex));
+    if (bounded===state.selectedWeek) return;
+    state.selectedWeek = bounded;
+    renderWeek();
+  }
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    $('app')?.setAttribute('data-theme',theme);
+    const button = $('themeToggle');
+    if (button) {
+      button.innerHTML = theme==='dark'
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.8 13A8.5 8.5 0 0 1 11 3.2 8.6 8.6 0 1 0 20.8 13Z"/></svg>';
+      button.setAttribute('aria-label',theme==='dark'?'Switch to light mode':'Switch to dark mode');
+      button.title = theme==='dark'?'Light mode':'Dark mode';
+    }
+    try { localStorage.setItem(THEME_KEY,theme); } catch (_) {}
+  }
+  function initTheme() {
+    let theme = 'dark';
+    try { theme = localStorage.getItem(THEME_KEY) || 'dark'; } catch (_) {}
+    setTheme(theme==='light'?'light':'dark');
+  }
+  function showError(message) {
+    $('loadState').hidden = true;
+    $('loadError').hidden = false;
+    $('loadErrorText').textContent = message;
+    $('weekPanel').hidden = true;
+    $('weekNavigation').hidden = true;
+  }
+  function showTimetable(timetable) {
+    state.timetable = timetable;
+    const weeks = timetable.weeks;
+    let chosen = chooseInitialWeek(weeks);
+    let remembered = '';
+    try { remembered = localStorage.getItem(SELECTED_WEEK_KEY) || ''; } catch (_) {}
+    const today = todayIso();
+    const currentIndex = weeks.findIndex((week) => today>=week.weekStart && today<=addDays(week.weekStart,6));
+    const rememberedIndex = weeks.findIndex((week) => week.weekStart===remembered);
+    // Default to the real current week when the schedule covers today.
+    // Outside the semester, restore the last week the user browsed to.
+    if (currentIndex<0 && rememberedIndex>=0) chosen = rememberedIndex;
+    state.selectedWeek = chosen;
+    $('classroomLabel').textContent = timetable.classroom ? `TERM V · ROOM ${timetable.classroom}` : 'TERM V · PERSONAL TIMETABLE';
+    $('loadState').hidden = true;
+    $('loadError').hidden = true;
+    $('weekPanel').hidden = false;
+    $('weekNavigation').hidden = false;
+    renderWeek();
+  }
+  async function loadStaticWorkbook() {
+    $('loadState').hidden = false;
+    $('loadError').hidden = true;
+    $('weekPanel').hidden = true;
+    $('weekNavigation').hidden = true;
+    $('loadState').querySelector('span:last-child').textContent = 'Preparing your timetable…';
+    try {
+      const timetable = window.WEEKWISE_STATIC_DATA;
+      if (!timetable || !Array.isArray(timetable.weeks) || !Array.isArray(timetable.timeSlots)) {
+        throw new Error('The timetable data file is missing or could not be read. Keep timetable-data.js in the same folder as index.html.');
+      }
+      if (!timetable.weeks.length || !timetable.timeSlots.length) {
+        throw new Error('The timetable data file does not contain any weeks or time slots.');
+      }
+      showTimetable(timetable);
+    } catch (error) {
+      showError(error instanceof Error ? error.message : 'An unexpected error occurred while loading the timetable.');
+    }
+  }
+  function bindSwipeNavigation() {
+    const panel = $('weekPanel');
+    let startX = 0;
+    let startY = 0;
+    panel.addEventListener('touchstart',(event) => {
+      const touch = event.changedTouches[0];
+      startX = touch.clientX;
+      startY = touch.clientY;
+    },{passive:true});
+    panel.addEventListener('touchend',(event) => {
+      const touch = event.changedTouches[0];
+      const deltaX = touch.clientX-startX;
+      const deltaY = touch.clientY-startY;
+      if (Math.abs(deltaX)>55 && Math.abs(deltaX)>Math.abs(deltaY)*1.25) {
+        setSelectedWeek(state.selectedWeek+(deltaX<0?1:-1));
+      }
+    },{passive:true});
+  }
+  function registerWorker() {
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load',() => navigator.serviceWorker.register('./sw.js').catch((error) => console.warn('Offline support could not be enabled:',error)));
+    }
+  }
+  function setupHome() {
+    $('themeToggle').addEventListener('click',() => setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
+    $('weekPrevious').addEventListener('click',() => setSelectedWeek(state.selectedWeek-1));
+    $('weekNext').addEventListener('click',() => setSelectedWeek(state.selectedWeek+1));
+    $('retryLoad').addEventListener('click',loadStaticWorkbook);
+    bindSwipeNavigation();
+    loadStaticWorkbook();
+  }
+
+  initTheme();
+  registerWorker();
+  setupHome();
+
+  // Exposed for lightweight local validation. The Excel file is a bundled source asset;
+  // timetable-data.js contains the static data generated from it.
+  window.Weekwise = {buildGridHtml,formatWeekRange,loadStaticWorkbook};
+})();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#08090f" />
+  <meta name="description" content="Your personal week-by-week class timetable, loaded automatically from its bundled source data." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>Weekwise — Lecture Timetable</title>
+  <script src="./timetable-data.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body data-page="home">
+  <div class="app" id="app">
+    <header class="topbar">
+      <a class="brand" href="./index.html" aria-label="Weekwise home">
+        <span class="brand-mark">W</span>
+        <span>
+          <span class="brand-name">Weekwise</span>
+          <span class="brand-sub" id="classroomLabel">TERM V · PERSONAL TIMETABLE</span>
+        </span>
+      </a>
+      <div class="top-actions">
+        <button class="icon-button" id="themeToggle" type="button" aria-label="Switch theme" title="Switch theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42M12 2v2"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="page schedule-page">
+      <section class="home-heading">
+        <div>
+          <h1>Lecture Timetable</h1>
+          <p id="weekSubline">Loading your weekly schedule…</p>
+        </div>
+      </section>
+
+      <div class="period-card">
+        <span class="period-icon" aria-hidden="true">▦</span>
+        <span id="periodLabel">Loading timetable…</span>
+      </div>
+
+      <div class="load-state" id="loadState" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Loading your timetable</span>
+      </div>
+      <div class="load-error" id="loadError" hidden role="alert">
+        <strong>Couldn't load the timetable.</strong>
+        <p id="loadErrorText">Check that timetable-data.js is included beside index.html.</p>
+        <button class="retry-button" id="retryLoad" type="button">Try again</button>
+      </div>
+
+      <section class="week-panel" id="weekPanel" aria-label="Weekly class timetable" hidden>
+        <div class="legend" id="weekSummary"></div>
+        <div class="legend subject-legend" id="subjectLegend"></div>
+        <div class="table-scroll" role="region" aria-label="Weekly timetable, with days across and time slots down" tabindex="0">
+          <table class="week-table" id="timetableGrid"></table>
+        </div>
+        <p class="swipe-hint">Swipe left or right to change week</p>
+      </section>
+
+      <nav class="week-bottom" id="weekNavigation" aria-label="Choose timetable week" hidden>
+        <button class="week-arrow" id="weekPrevious" type="button" aria-label="Previous week">‹</button>
+        <div class="week-chips" id="weekChips"></div>
+        <button class="week-arrow" id="weekNext" type="button" aria-label="Next week">›</button>
+      </nav>
+    </main>
+    <footer class="footer">WEEKWISE · YOUR TIMETABLE, WEEK BY WEEK</footer>
+  </div>
+</body>
+</html>
